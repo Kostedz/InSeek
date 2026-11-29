@@ -24,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -87,7 +88,6 @@ class ApplicationStageControllerTest {
         );
     }
 
-    // POST /api/applications/{offreId}
 
     @Test
     @DisplayName("Créer une candidature retourne 201 Created")
@@ -153,7 +153,6 @@ class ApplicationStageControllerTest {
         verify(applicationStageService).createApplicationStage1(1L, 99L);
     }
 
-    // GET /api/applications/my-applications
 
     @Test
     @DisplayName("Retourner les identifiants des offres auxquelles l'étudiant a postulé")
@@ -187,7 +186,6 @@ class ApplicationStageControllerTest {
         );
     }
 
-    // GET /api/applications/my-applications/details
 
     @Test
     @DisplayName("Retourner les détails des candidatures de l'étudiant")
@@ -221,7 +219,6 @@ class ApplicationStageControllerTest {
         );
     }
 
-    // GET /api/applications/offer/{offreId}
 
     @Test
     @DisplayName("Retourner les candidatures reçues pour une offre")
@@ -270,7 +267,6 @@ class ApplicationStageControllerTest {
         );
     }
 
-    // GET /api/applications/employeur/offres/{offreId}/candidatures
 
     @Test
     @DisplayName("Retourner les étudiants ayant postulé avec 200 OK")
@@ -299,5 +295,130 @@ class ApplicationStageControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertTrue(response.getBody().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Accepter une candidature retourne la candidature mise à jour")
+    void accepter_succes() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.accepter(etudiant, 10L))
+                .thenReturn(applicationDTO);
+
+        ApplicationStageDTO response = controller.accepter(10L, authentication);
+
+        assertEquals(applicationDTO, response);
+
+        verify(utilisateurService).findEntityByEmail("alice@mail.com");
+        verify(applicationStageService).accepter(etudiant, 10L);
+    }
+
+    @Test
+    @DisplayName("Accepter une candidature propage BadRequestException")
+    void accepter_badRequest() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.accepter(etudiant, 10L))
+                .thenThrow(new BadRequestException("Candidature déjà traitée"));
+
+        assertThrows(
+                BadRequestException.class,
+                () -> controller.accepter(10L, authentication)
+        );
+    }
+
+    @Test
+    @DisplayName("Accepter une candidature propage NotFoundException")
+    void accepter_candidatureIntrouvable() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.accepter(etudiant, 99L))
+                .thenThrow(new NotFoundException("Candidature introuvable"));
+
+        assertThrows(
+                NotFoundException.class,
+                () -> controller.accepter(99L, authentication)
+        );
+    }
+
+    @Test
+    @DisplayName("Accepter une candidature propage NotFoundException si l'utilisateur est introuvable")
+    void accepter_utilisateurIntrouvable() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenThrow(new NotFoundException("Utilisateur introuvable"));
+
+        assertThrows(
+                NotFoundException.class,
+                () -> controller.accepter(10L, authentication)
+        );
+
+        verifyNoInteractions(applicationStageService);
+    }
+
+
+    @Test
+    @DisplayName("Refuser une candidature transmet le commentaire au service")
+    void refuser_succes() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.refuser(etudiant, 10L, "Profil non adapté"))
+                .thenReturn(applicationDTO);
+
+        ApplicationStageDTO response = controller.refuser(
+                10L, Map.of("commentaire", "Profil non adapté"), authentication);
+
+        assertEquals(applicationDTO, response);
+
+        verify(applicationStageService).refuser(etudiant, 10L, "Profil non adapté");
+    }
+
+    @Test
+    @DisplayName("Refuser une candidature sans clé commentaire transmet null au service")
+    void refuser_sansCommentaire_transmetNull() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.refuser(etudiant, 10L, null))
+                .thenThrow(new BadRequestException("Le commentaire est obligatoire"));
+
+        assertThrows(
+                BadRequestException.class,
+                () -> controller.refuser(10L, Map.of(), authentication)
+        );
+
+        verify(applicationStageService).refuser(etudiant, 10L, null);
+    }
+
+    @Test
+    @DisplayName("Refuser une candidature propage NotFoundException")
+    void refuser_candidatureIntrouvable() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenReturn(etudiant);
+
+        when(applicationStageService.refuser(etudiant, 99L, "Non"))
+                .thenThrow(new NotFoundException("Candidature introuvable"));
+
+        assertThrows(
+                NotFoundException.class,
+                () -> controller.refuser(99L, Map.of("commentaire", "Non"), authentication)
+        );
+    }
+
+    @Test
+    @DisplayName("Refuser une candidature propage NotFoundException si l'utilisateur est introuvable")
+    void refuser_utilisateurIntrouvable() throws Exception {
+        when(utilisateurService.findEntityByEmail("alice@mail.com"))
+                .thenThrow(new NotFoundException("Utilisateur introuvable"));
+
+        assertThrows(
+                NotFoundException.class,
+                () -> controller.refuser(10L, Map.of("commentaire", "Non"), authentication)
+        );
+
+        verifyNoInteractions(applicationStageService);
     }
 }

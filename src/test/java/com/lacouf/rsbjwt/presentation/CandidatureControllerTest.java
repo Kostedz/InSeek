@@ -82,7 +82,6 @@ class CandidatureControllerTest {
         );
     }
 
-    // ---------- GET /employeur/candidatures ----------
 
     @Test
     @DisplayName("GET /employeur/candidatures retourne 200 et la liste")
@@ -131,7 +130,6 @@ class CandidatureControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // ---------- GET /employeur/candidatures/{id} ----------
 
     @Test
     @DisplayName("GET /employeur/candidatures/{id} retourne 200 et le détail")
@@ -156,7 +154,6 @@ class CandidatureControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- GET /employeur/candidatures/{id}/cv ----------
 
     @Test
     @DisplayName("GET /employeur/candidatures/{id}/cv retourne 200 et le PDF")
@@ -181,7 +178,6 @@ class CandidatureControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- PUT /employeur/candidatures/{id}/accept ----------
 
     @Test
     @DisplayName("PUT /employeur/candidatures/{id}/accept retourne 200 et le statut ACCEPTEE")
@@ -216,7 +212,6 @@ class CandidatureControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // ---------- PUT /employeur/candidatures/{id}/reject ----------
 
     @Test
     @DisplayName("PUT /employeur/candidatures/{id}/reject avec commentaire retourne 200 et le statut REFUSEE")
@@ -283,5 +278,112 @@ class CandidatureControllerTest {
                                 }
                                 """))
                 .andExpect(status().isNotFound());
+    }
+
+
+    @Test
+    @DisplayName("GET /employeur/candidatures avec un employeur introuvable retourne 404")
+    void lister_employeurIntrouvable_retourne404() throws Exception {
+        when(candidatureService.listerCandidatures(eq(null), any(HttpServletRequest.class)))
+                .thenThrow(new NotFoundException("Utilisateur not found"));
+
+        mockMvc.perform(get("/employeur/candidatures"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Utilisateur not found"));
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/offre/{offreId} avec un JWT invalide retourne 400")
+    void listerParOffre_jwtInvalide_retourne400() throws Exception {
+        when(candidatureService.listerCandidatures(eq(10L), any(HttpServletRequest.class)))
+                .thenThrow(new BadRequestException("Invalid JWT token"));
+
+        mockMvc.perform(get("/employeur/candidatures/offre/10"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Invalid JWT token"));
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/offre/{offreId} avec un employeur introuvable retourne 404")
+    void listerParOffre_employeurIntrouvable_retourne404() throws Exception {
+        when(candidatureService.listerCandidatures(eq(10L), any(HttpServletRequest.class)))
+                .thenThrow(new NotFoundException("Utilisateur not found"));
+
+        mockMvc.perform(get("/employeur/candidatures/offre/10"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string("Utilisateur not found"));
+    }
+
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id} avec un JWT invalide retourne 400")
+    void detail_jwtInvalide_retourne400() throws Exception {
+        when(candidatureService.getCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenThrow(new BadRequestException("Invalid JWT token"));
+
+        mockMvc.perform(get("/employeur/candidatures/5"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string("Invalid JWT token"));
+    }
+
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id}/cv avec un JWT invalide retourne 400")
+    void cv_jwtInvalide_retourne400() throws Exception {
+        when(candidatureService.getCvCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenThrow(new BadRequestException("Invalid JWT token"));
+
+        mockMvc.perform(get("/employeur/candidatures/5/cv"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id}/cv sans contentType utilise application/pdf par défaut")
+    void cv_contentTypeNull_utilisePdfParDefaut() throws Exception {
+        byte[] data = "contenu".getBytes();
+        when(candidatureService.getCvCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenReturn(new DocumentService.DocumentFile(data, null));
+
+        mockMvc.perform(get("/employeur/candidatures/5/cv"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(data));
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id}/cv avec un contentType invalide garde application/pdf")
+    void cv_contentTypeInvalide_gardePdf() throws Exception {
+        byte[] data = "contenu".getBytes();
+        when(candidatureService.getCvCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenReturn(new DocumentService.DocumentFile(data, "invalide"));
+
+        mockMvc.perform(get("/employeur/candidatures/5/cv"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(data));
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id}/cv avec un contentType valide non PDF le respecte")
+    void cv_contentTypeValideNonPdf_leRespecte() throws Exception {
+        byte[] data = "contenu".getBytes();
+        when(candidatureService.getCvCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenReturn(new DocumentService.DocumentFile(data, "image/png"));
+
+        mockMvc.perform(get("/employeur/candidatures/5/cv"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(data));
+    }
+
+    @Test
+    @DisplayName("GET /employeur/candidatures/{id}/cv avec des données null retourne 200 et un corps vide")
+    void cv_dataNull_corpsVide() throws Exception {
+        when(candidatureService.getCvCandidature(eq(5L), any(HttpServletRequest.class)))
+                .thenReturn(new DocumentService.DocumentFile(null, "application/pdf"));
+
+        mockMvc.perform(get("/employeur/candidatures/5/cv"))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(new byte[0]));
     }
 }

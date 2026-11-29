@@ -8,6 +8,7 @@ import com.lacouf.rsbjwt.model.contract.StatutContrat;
 import com.lacouf.rsbjwt.presentation.document.ContratController;
 import com.lacouf.rsbjwt.repository.UtilisateurRepository;
 import com.lacouf.rsbjwt.security.JwtTokenProvider;
+import com.lacouf.rsbjwt.security.exception.AuthenticationException;
 import com.lacouf.rsbjwt.service.AuthService;
 import com.lacouf.rsbjwt.service.ContratService;
 import com.lacouf.rsbjwt.service.DocumentService;
@@ -24,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,18 +33,16 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ContratController.class)
 @Import(ContratControllerTest.MethodSecurityTestConfig.class)
@@ -61,6 +61,10 @@ class ContratControllerTest {
     private static final String CONTRACT_BY_ID_URL = "/contracts/contracts/{id}";
     private static final String SIGN_URL = "/contracts/sign/{contractId}";
     private static final String STUDENT_URL = "/contracts/student";
+    private static final String STUDENT_ME_URL = "/contracts/student/me";
+    private static final String EMPLOYER_URL = "/contracts/employer";
+    private static final String EVALUATION_SUBMITTED_URL = "/contracts/employer/{contractId}/evaluation-submitted";
+    private static final String PDF_URL = "/contracts/{id}/pdf";
 
     @Autowired
     MockMvc mockMvc;
@@ -387,7 +391,6 @@ class ContratControllerTest {
         verify(contratService, never()).creerContrat(any(), any());
     }
 
-    // ======================= Helper =======================
 
     private ContratDTO contratAvecStatut(StatutContrat statut) {
         return ContratDTO.builder()
@@ -401,7 +404,6 @@ class ContratControllerTest {
             {"password":"Password123!"}
             """;
 
-    // ======================= PATCH /contracts/sign/{contractId} : succès =======================
 
     @Test
     @WithMockUser(authorities = "ETUDIANT")
@@ -603,5 +605,239 @@ class ContratControllerTest {
                 .andExpect(status().isForbidden());
 
         verify(contratService, never()).getContrat(any());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("GET /contracts/student/me retourne 200 et le contrat le plus récent")
+    void getMyLatestContract_succes_retourne200() throws Exception {
+        when(contratService.getContratEtudiant(any())).thenReturn(sampleContratDTO);
+
+        mockMvc.perform(get(STUDENT_ME_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(100));
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("GET /contracts/student/me sans contrat retourne 404")
+    void getMyLatestContract_aucunContrat_retourne404() throws Exception {
+        when(contratService.getContratEtudiant(any()))
+                .thenThrow(new NotFoundException("Aucun contrat trouvé pour cet étudiant."));
+
+        mockMvc.perform(get(STUDENT_ME_URL))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("GET /contracts/student/me avec une requête invalide retourne 400")
+    void getMyLatestContract_requeteInvalide_retourne400() throws Exception {
+        when(contratService.getContratEtudiant(any()))
+                .thenThrow(new BadRequestException("Jeton d'authentification manquant."));
+
+        mockMvc.perform(get(STUDENT_ME_URL))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("GET /contracts/student/me par un employeur retourne 403")
+    void getMyLatestContract_employeur_retourne403() throws Exception {
+        mockMvc.perform(get(STUDENT_ME_URL))
+                .andExpect(status().isForbidden());
+
+        verify(contratService, never()).getContratEtudiant(any());
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("GET /contracts/employer retourne 200 et les contrats de l'employeur")
+    void getEmployerContracts_succes_retourne200() throws Exception {
+        when(contratService.listerContratsEmployeur(any())).thenReturn(List.of(sampleContratDTO));
+
+        mockMvc.perform(get(EMPLOYER_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(100));
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("GET /contracts/employer avec une requête invalide retourne 400")
+    void getEmployerContracts_requeteInvalide_retourne400() throws Exception {
+        when(contratService.listerContratsEmployeur(any()))
+                .thenThrow(new BadRequestException("Cette liste est réservée aux employeurs."));
+
+        mockMvc.perform(get(EMPLOYER_URL))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("GET /contracts/employer par un étudiant retourne 403")
+    void getEmployerContracts_etudiant_retourne403() throws Exception {
+        mockMvc.perform(get(EMPLOYER_URL))
+                .andExpect(status().isForbidden());
+
+        verify(contratService, never()).listerContratsEmployeur(any());
+    }
+
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("POST /contracts/employer/{id}/evaluation-submitted retourne 204")
+    void evaluationSubmitted_succes_retourne204() throws Exception {
+        mockMvc.perform(post(EVALUATION_SUBMITTED_URL, 100L).with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(contratService).notifierNouvelleEvaluationStage(eq(100L), any(HttpServletRequest.class));
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("POST /contracts/employer/{id}/evaluation-submitted avec un contrat inexistant retourne 404")
+    void evaluationSubmitted_contratInexistant_retourne404() throws Exception {
+        doThrow(new NotFoundException("Contrat non trouvé."))
+                .when(contratService).notifierNouvelleEvaluationStage(eq(404L), any());
+
+        mockMvc.perform(post(EVALUATION_SUBMITTED_URL, 404L).with(csrf()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("POST /contracts/employer/{id}/evaluation-submitted par un autre employeur retourne 400")
+    void evaluationSubmitted_autreEmployeur_retourne400() throws Exception {
+        doThrow(new BadRequestException("L'utilisateur connecté n'est pas l'employeur associé à ce contrat."))
+                .when(contratService).notifierNouvelleEvaluationStage(eq(100L), any());
+
+        mockMvc.perform(post(EVALUATION_SUBMITTED_URL, 100L).with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("POST /contracts/employer/{id}/evaluation-submitted par un étudiant retourne 403")
+    void evaluationSubmitted_etudiant_retourne403() throws Exception {
+        mockMvc.perform(post(EVALUATION_SUBMITTED_URL, 100L).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        verify(contratService, never()).notifierNouvelleEvaluationStage(any(), any());
+    }
+
+
+    @Test
+    @DisplayName("GET /contracts/{id}/pdf retourne 200, le PDF et l'en-tête Content-Disposition")
+    void downloadContractPdf_succes_retourne200() throws Exception {
+        byte[] pdf = "%PDF-1.4 contenu".getBytes();
+        when(contratService.genererPdfContrat(eq(100L), any())).thenReturn(pdf);
+
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().bytes(pdf))
+                .andExpect(header().string("Content-Disposition", "inline; filename=contrat-stage-100.pdf"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("GET /contracts/{id}/pdf est accessible à un étudiant")
+    void downloadContractPdf_etudiant_retourne200() throws Exception {
+        when(contratService.genererPdfContrat(eq(100L), any())).thenReturn(new byte[]{1});
+
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLOYEUR")
+    @DisplayName("GET /contracts/{id}/pdf est accessible à un employeur")
+    void downloadContractPdf_employeur_retourne200() throws Exception {
+        when(contratService.genererPdfContrat(eq(100L), any())).thenReturn(new byte[]{1});
+
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("GET /contracts/{id}/pdf avec un contrat inexistant retourne 404")
+    void downloadContractPdf_contratInexistant_retourne404() throws Exception {
+        when(contratService.genererPdfContrat(eq(404L), any()))
+                .thenThrow(new NotFoundException("Contrat non trouvé."));
+
+        mockMvc.perform(get(PDF_URL, 404L))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("GET /contracts/{id}/pdf par un utilisateur non associé retourne 400")
+    void downloadContractPdf_utilisateurNonAssocie_retourne400() throws Exception {
+        when(contratService.genererPdfContrat(eq(100L), any()))
+                .thenThrow(new BadRequestException("L'utilisateur connecté n'est pas l'étudiant associé à ce contrat."));
+
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("GET /contracts/{id}/pdf avec une erreur de génération retourne 500")
+    void downloadContractPdf_ioException_retourne500() throws Exception {
+        when(contratService.genererPdfContrat(eq(100L), any()))
+                .thenThrow(new IOException("Erreur de génération"));
+
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    @WithMockUser(authorities = "PROFESSEUR")
+    @DisplayName("GET /contracts/{id}/pdf par un professeur retourne 403")
+    void downloadContractPdf_professeur_retourne403() throws Exception {
+        mockMvc.perform(get(PDF_URL, 100L))
+                .andExpect(status().isForbidden());
+
+        verify(contratService, never()).genererPdfContrat(any(), any());
+    }
+
+
+    @Test
+    @DisplayName("PATCH /contracts/sign/{id} avec un mot de passe invalide retourne le statut de l'AuthenticationException")
+    void signContract_motDePasseInvalide_retourneStatutDeLException() throws Exception {
+        when(contratService.signContract(eq(100L), any(), eq("Password123!")))
+                .thenThrow(new AuthenticationException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "Le mot de passe est invalide."));
+
+        mockMvc.perform(patch(SIGN_URL, 100L).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_SIGNATURE_JSON))
+                .andExpect(status().is(422));
+    }
+
+    @Test
+    @DisplayName("PATCH /contracts/sign/{id} sans corps transmet un mot de passe null au service")
+    void signContract_sansCorps_transmetMotDePasseNull() throws Exception {
+        when(contratService.signContract(eq(100L), any(), isNull()))
+                .thenThrow(new AuthenticationException(
+                        HttpStatus.UNPROCESSABLE_ENTITY, "Le mot de passe est invalide."));
+
+        mockMvc.perform(patch(SIGN_URL, 100L).with(csrf()))
+                .andExpect(status().is(422));
+
+        verify(contratService).signContract(eq(100L), any(), isNull());
+    }
+
+    @Test
+    @WithMockUser(authorities = "ETUDIANT")
+    @DisplayName("POST /contracts/sign/{id} est aussi accepté et retourne 200")
+    void signContract_viaPost_retourne200() throws Exception {
+        when(contratService.signContract(eq(100L), any(), eq("Password123!")))
+                .thenReturn(contratAvecStatut(StatutContrat.SIGNED_BY_STUDENT));
+
+        mockMvc.perform(post(SIGN_URL, 100L).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_SIGNATURE_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contractStatus").value("SIGNED_BY_STUDENT"));
     }
 }

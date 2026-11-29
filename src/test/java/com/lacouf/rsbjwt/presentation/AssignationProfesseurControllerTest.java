@@ -62,7 +62,6 @@ class AssignationProfesseurControllerTest {
                 professeurId == null ? null : "Gagnon", professeurId == null ? null : "Bob");
     }
 
-    // TESTER listStagiaires()
 
     @Test
     @DisplayName("GET /gestionnaire/stagiaires retourne 200 et la liste des étudiants")
@@ -77,7 +76,50 @@ class AssignationProfesseurControllerTest {
                 .andExpect(jsonPath("$[0].professeurNom").value("Gagnon"));
     }
 
-    // TESTER listProfesseurs()
+    @Test
+    @DisplayName("GET /gestionnaire/stagiaires retourne 200 et tous les étudiants")
+    void listTousLesStagiaires_retourne200() throws Exception {
+        when(assignationProfesseurService.listTousLesStagiaires())
+                .thenReturn(List.of(stagiaire(7L), stagiaire(null)));
+
+        mockMvc.perform(get("/gestionnaire/stagiaires"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].professeurId").value(7))
+                .andExpect(jsonPath("$[1].professeurId").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("GET /gestionnaire/stagiaires retourne 200 et une liste vide s'il n'y a aucun étudiant")
+    void listTousLesStagiaires_listeVide_retourne200() throws Exception {
+        when(assignationProfesseurService.listTousLesStagiaires()).thenReturn(List.of());
+
+        mockMvc.perform(get("/gestionnaire/stagiaires"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("GET /gestionnaire/etudiants/{sessionId} retourne 200 et les étudiants de la session")
+    void listEtudiants_retourne200() throws Exception {
+        when(assignationProfesseurService.listStagiaires("H27")).thenReturn(List.of(stagiaire(7L)));
+
+        mockMvc.perform(get("/gestionnaire/etudiants/H27"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].email").value("bib@a.com"))
+                .andExpect(jsonPath("$[0].professeurNom").value("Gagnon"));
+    }
+
+    @Test
+    @DisplayName("GET /gestionnaire/etudiants/{sessionId} retourne 200 et une liste vide si la session est vide")
+    void listEtudiants_listeVide_retourne200() throws Exception {
+        when(assignationProfesseurService.listStagiaires("H27")).thenReturn(List.of());
+
+        mockMvc.perform(get("/gestionnaire/etudiants/H27"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
 
     @Test
     @DisplayName("GET /gestionnaire/professeurs retourne 200 et la liste des professeurs")
@@ -91,7 +133,6 @@ class AssignationProfesseurControllerTest {
                 .andExpect(jsonPath("$[0].nom").value("Gagnon"));
     }
 
-    // TESTER assignerProfesseur()
 
     @Test
     @DisplayName("PUT /gestionnaire/stagiaires/{id}/professeur retourne 200 et le professeur assigné")
