@@ -298,17 +298,17 @@ public class DevDemoScenarioService {
         createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
                 Disciplines.INFORMATIQUE, "Stagiaire DevOps",
                 "Participez à la mise en place de pipelines CI/CD et à l'automatisation des déploiements.",
-                "Montréal, Québec", 23.00, "demo-offre-stage-01.pdf");
+                "Montréal, Québec", 23.00, "demo-offre-stage-15.pdf");
 
         createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
                 Disciplines.MARKETING, "Stagiaire marketing de contenu",
                 "Rédigez des articles, gérez les réseaux sociaux et analysez les performances des campagnes.",
-                "Montréal, Québec", 20.50, "demo-offre-stage-02.pdf");
+                "Montréal, Québec", 20.50, "demo-offre-stage-16.pdf");
 
         createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
                 Disciplines.DESIGN_GRAPHIQUE, "Stagiaire UX/UI design",
                 "Concevez des maquettes et participez aux tests utilisateurs pour améliorer l'expérience produit.",
-                "Montréal, Québec", 21.00, "demo-offre-stage-03.pdf");
+                "Montréal, Québec", 21.00, "demo-offre-stage-17.pdf");
 
         createExtraOffer(employer, "A26", StatutValidation.VALIDE,
                 Disciplines.ADMINISTRATION, "Stagiaire en gestion de projets",
@@ -323,27 +323,27 @@ public class DevDemoScenarioService {
         createExtraOffer(employer, "H26", StatutValidation.VALIDE,
                 Disciplines.INFORMATIQUE, "Stagiaire développeur mobile",
                 "Contribuez au développement d'une application mobile Android/iOS avec React Native.",
-                "Montréal, Québec", 22.50, "demo-offre-stage-06.pdf");
+                "Montréal, Québec", 22.50, "demo-offre-stage-18.pdf");
 
         createExtraOffer(employer, "H26", StatutValidation.VALIDE,
                 Disciplines.GENIE_CIVIL, "Stagiaire en génie civil",
                 "Assistez les ingénieurs dans le suivi de projets d'infrastructure et la rédaction de rapports.",
-                "Repentigny, Québec", 23.50, "demo-offre-stage-07.pdf");
+                "Repentigny, Québec", 23.50, "demo-offre-stage-19.pdf");
 
         createExtraOffer(employer, "H26", StatutValidation.VALIDE,
                 Disciplines.EDUCATION, "Stagiaire en formation et développement",
                 "Concevez des modules de formation en ligne et animez des ateliers internes.",
-                "Terrebonne, Québec", 19.50, "demo-offre-stage-08.pdf");
+                "Terrebonne, Québec", 19.50, "demo-offre-stage-20.pdf");
 
         createExtraOffer(employer, "H26", StatutValidation.VALIDE,
                 Disciplines.INFORMATIQUE, "Stagiaire en intelligence artificielle",
                 "Explorez des jeux de données, entraînez des modèles et contribuez à des projets ML en production.",
-                "Montréal, Québec", 24.00, "demo-offre-stage-09.pdf");
+                "Montréal, Québec", 24.00, "demo-offre-stage-21.pdf");
 
         createExtraOffer(employer, "H26", StatutValidation.VALIDE,
                 Disciplines.ARCHITECTURE, "Stagiaire en architecture durable",
                 "Participez à la conception de bâtiments écoresponsables et à la préparation de dossiers de soumission.",
-                "Montréal, Québec", 20.25, "demo-offre-stage-10.pdf");
+                "Montréal, Québec", 20.25, "demo-offre-stage-22.pdf");
     }
 
     private void createExtraOffer(Employeur employer, String session, StatutValidation statut,
