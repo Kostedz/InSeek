@@ -8,6 +8,7 @@ import com.lacouf.rsbjwt.security.exception.AuthenticationException;
 import com.lacouf.rsbjwt.service.AuthService;
 import com.lacouf.rsbjwt.service.DocumentService;
 import com.lacouf.rsbjwt.service.UtilisateurService;
+import com.lacouf.rsbjwt.service.dto.DisciplineUpdateDTO;
 import com.lacouf.rsbjwt.service.dto.EtudiantDTO;
 import com.lacouf.rsbjwt.service.dto.UtilisateurDTO;
 import org.junit.jupiter.api.DisplayName;
@@ -21,9 +22,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UtilisateurController.class)
@@ -47,7 +48,6 @@ class UtilisateurControllerTest {
     @MockitoBean
     DocumentService documentService;
 
-    // TESTER registerUser()
 
     @Test
     @DisplayName("POST /user/register avec un étudiant valide retourne 201 et un JWT")
@@ -200,7 +200,6 @@ class UtilisateurControllerTest {
                 .andExpect(status().isForbidden());
     }
 
-    // TESTER login()
 
     @Test
     @DisplayName("POST /user/login avec des identifiants valides retourne 200 et un JWT")
@@ -282,7 +281,27 @@ class UtilisateurControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // TESTER getMe()
+
+    @Test
+    @DisplayName("POST /user/login avec une requête invalide retourne 400")
+    void login_badRequestException_retourne400() throws Exception {
+
+        when(authService.validateJwt(any())).thenReturn(false);
+        when(utilisateurService.login(any()))
+                .thenThrow(new BadRequestException("Requête invalide"));
+
+        mockMvc.perform(
+                        post("/user/login")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                    {
+                                      "email": "alice@mail.com",
+                                      "password": "Abcdef1!"
+                                    }
+                                    """))
+                .andExpect(status().isBadRequest());
+    }
+
 
     @Test
     @DisplayName("GET /user/me avec un token valide retourne 202 et le DTO de l'utilisateur")
@@ -305,5 +324,74 @@ class UtilisateurControllerTest {
                                 .header("Authorization", "Bearer valid-token"))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.nom").value("Tremblay"));
+    }
+
+    @Test
+    @DisplayName("PATCH /user/me/discipline avec une discipline valide retourne 200 et le DTO mis à jour")
+    void updateMyDiscipline_succes_retourne200() throws Exception {
+
+        UtilisateurDTO dto = new EtudiantDTO(
+                1L,
+                "Tremblay",
+                "Alice",
+                "alice@mail.com",
+                "ROLE_ETUDIANT",
+                Disciplines.ARCHITECTURE,
+                "A26"
+        );
+
+        when(utilisateurService.updateMyDiscipline(
+                eq("Bearer valid-token"), any(DisciplineUpdateDTO.class)))
+                .thenReturn(dto);
+
+        mockMvc.perform(
+                        patch("/user/me/discipline")
+                                .header("Authorization", "Bearer valid-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                    {
+                                      "discipline": "ARCHITECTURE"
+                                    }
+                                    """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nom").value("Tremblay"));
+    }
+
+    @Test
+    @DisplayName("PATCH /user/me/discipline avec une requête invalide retourne 400")
+    void updateMyDiscipline_badRequest_retourne400() throws Exception {
+
+        when(utilisateurService.updateMyDiscipline(any(), any(DisciplineUpdateDTO.class)))
+                .thenThrow(new BadRequestException("La discipline est obligatoire."));
+
+        mockMvc.perform(
+                        patch("/user/me/discipline")
+                                .header("Authorization", "Bearer valid-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                    {
+                                      "discipline": "ARCHITECTURE"
+                                    }
+                                    """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("PATCH /user/me/discipline avec un utilisateur introuvable retourne 404")
+    void updateMyDiscipline_notFound_retourne404() throws Exception {
+
+        when(utilisateurService.updateMyDiscipline(any(), any(DisciplineUpdateDTO.class)))
+                .thenThrow(new NotFoundException("Utilisateur not found"));
+
+        mockMvc.perform(
+                        patch("/user/me/discipline")
+                                .header("Authorization", "Bearer valid-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                    {
+                                      "discipline": "ARCHITECTURE"
+                                    }
+                                    """))
+                .andExpect(status().isNotFound());
     }
 }
