@@ -82,7 +82,7 @@ public class OffreDeStage extends Document {
                 .salaire(fields.getSalaire())
                 .contactName(fields.getContactName())
                 .contactPhone(fields.getContactPhone())
-                .session(SessionUtil.getCurrentSession())
+                .session(SessionUtil.getNextSession(LocalDate.now()))
                 .build();
     }
 
