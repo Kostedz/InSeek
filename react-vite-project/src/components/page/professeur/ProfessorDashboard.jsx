@@ -15,6 +15,11 @@ const sessionOptions = (date = new Date()) => {
         year += 1;
         currentTerm = 0;
     }
+    currentTerm += 1;
+    if (currentTerm === 3) {
+        currentTerm = 0;
+        year += 1;
+    }
     const terms = [{code: "H", label: "Hiver"}, {code: "E", label: "Été"}, {code: "A", label: "Automne"}];
     const options = [];
     const offsets = [0, -1, -2, -3, ...Array.from({length: 12}, (_, index) => index + 1)];
