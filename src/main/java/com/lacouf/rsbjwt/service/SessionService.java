@@ -19,7 +19,7 @@ public class SessionService {
 
         List<SessionDTO> sessions = new ArrayList<>();
         int startYear = 2024;
-        int endYear = currentYear + 1;
+        int endYear = currentYear >= 2025 ? currentYear + 1 : currentYear;
 
         String[] termCodes = {"H", "E", "A"};
         String[] termNames = {"Hiver", "Été", "Automne"};

@@ -35,7 +35,7 @@ class SessionServiceTest {
     void lister_milieuAnnee_troisSessionsParAnnee() {
         List<SessionDTO> result = listerAvecDate(LocalDate.of(2026, 3, 10));
 
-        assertEquals(9, result.size());
+        assertEquals(12, result.size());
     }
 
     @Test
@@ -43,10 +43,13 @@ class SessionServiceTest {
     void lister_ordreDecroissant() {
         List<SessionDTO> result = listerAvecDate(LocalDate.of(2026, 3, 10));
 
-        assertEquals("A26", result.get(0).getId());
-        assertEquals("E26", result.get(1).getId());
-        assertEquals("H26", result.get(2).getId());
-        assertEquals("A25", result.get(3).getId());
+        assertEquals("A27", result.get(0).getId());
+        assertEquals("E27", result.get(1).getId());
+        assertEquals("H27", result.get(2).getId());
+        assertEquals("A26", result.get(3).getId());
+        assertEquals("E26", result.get(4).getId());
+        assertEquals("H26", result.get(5).getId());
+        assertEquals("A25", result.get(6).getId());
         assertEquals("H24", result.get(result.size() - 1).getId());
     }
 
@@ -55,9 +58,13 @@ class SessionServiceTest {
     void lister_noms() {
         List<SessionDTO> result = listerAvecDate(LocalDate.of(2026, 3, 10));
 
-        assertEquals("Automne 2026", result.get(0).getName());
-        assertEquals("Été 2026", result.get(1).getName());
-        assertEquals("Hiver 2026", result.get(2).getName());
+        assertEquals("Automne 2027", result.get(0).getName());
+        assertEquals("Été 2027", result.get(1).getName());
+        assertEquals("Hiver 2027", result.get(2).getName());
+        assertEquals("Automne 2026", result.get(3).getName());
+        assertEquals("Été 2026", result.get(4).getName());
+        assertEquals("Hiver 2026", result.get(5).getName());
+        assertEquals("Automne 2025", result.get(6).getName());
         assertEquals("Hiver 2024", result.get(result.size() - 1).getName());
     }
 
@@ -110,8 +117,8 @@ class SessionServiceTest {
     void lister_14Decembre_pasAnneeSuivante() {
         List<SessionDTO> result = listerAvecDate(LocalDate.of(2026, 12, 14));
 
-        assertEquals(9, result.size());
-        assertEquals("A26", result.get(0).getId());
+        assertEquals(12, result.size());
+        assertEquals("A27", result.get(0).getId());
     }
 
     @Test
@@ -139,7 +146,7 @@ class SessionServiceTest {
     void lister_novembre_pasAnneeSuivante() {
         List<SessionDTO> result = listerAvecDate(LocalDate.of(2026, 11, 20));
 
-        assertEquals(9, result.size());
+        assertEquals(12, result.size());
     }
 
     @Test
