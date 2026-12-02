@@ -294,28 +294,29 @@ public class DevDemoScenarioService {
             throw new IllegalStateException("Le compte employeur de démonstration est introuvable.");
         }
 
-        // Offres EN ATTENTE — Automne 2026
-        createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
+        String nextSession = SessionUtil.getNextSession(LocalDate.now());
+        // Les offres de démonstration suivent automatiquement la prochaine session.
+        createExtraOffer(employer, nextSession, StatutValidation.EN_ATTENTE,
                 Disciplines.INFORMATIQUE, "Stagiaire DevOps",
                 "Participez à la mise en place de pipelines CI/CD et à l'automatisation des déploiements.",
                 "Montréal, Québec", 23.00, "demo-offre-stage-01.pdf");
 
-        createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
+        createExtraOffer(employer, nextSession, StatutValidation.EN_ATTENTE,
                 Disciplines.MARKETING, "Stagiaire marketing de contenu",
                 "Rédigez des articles, gérez les réseaux sociaux et analysez les performances des campagnes.",
                 "Montréal, Québec", 20.50, "demo-offre-stage-02.pdf");
 
-        createExtraOffer(employer, "A26", StatutValidation.EN_ATTENTE,
+        createExtraOffer(employer, nextSession, StatutValidation.EN_ATTENTE,
                 Disciplines.DESIGN_GRAPHIQUE, "Stagiaire UX/UI design",
                 "Concevez des maquettes et participez aux tests utilisateurs pour améliorer l'expérience produit.",
                 "Montréal, Québec", 21.00, "demo-offre-stage-03.pdf");
 
-        createExtraOffer(employer, "A26", StatutValidation.VALIDE,
+        createExtraOffer(employer, nextSession, StatutValidation.VALIDE,
                 Disciplines.ADMINISTRATION, "Stagiaire en gestion de projets",
                 "Soutenez la coordination des projets internes et la préparation des livrables.",
                 "Laval, Québec", 19.75, "demo-offre-stage-04.pdf");
 
-        createExtraOffer(employer, "A26", StatutValidation.VALIDE,
+        createExtraOffer(employer, nextSession, StatutValidation.VALIDE,
                 Disciplines.COMPTABILITE, "Stagiaire en finances",
                 "Assistez l'équipe finance dans la préparation des états financiers et le suivi budgétaire.",
                 "Longueuil, Québec", 20.00, "demo-offre-stage-05.pdf");

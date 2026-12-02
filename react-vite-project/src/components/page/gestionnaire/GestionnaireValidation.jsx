@@ -8,11 +8,19 @@ import PdfPreview from "../../PdfPreview.jsx";
 
 const AUTO_REFRESH_INTERVAL_MS = 60_000;
 const currentSessionId = (date = new Date()) => {
-    const year = date.getFullYear();
+    let year = date.getFullYear();
     const month = date.getMonth() + 1;
-    const term = month <= 4 ? "H" : month <= 8 ? "E" : month === 12 && date.getDate() >= 15 ? "H" : "A";
-    const sessionYear = term === "H" && month === 12 ? year + 1 : year;
-    return `${term}${String(sessionYear % 100).padStart(2, "0")}`;
+    let termIndex = month <= 4 ? 0 : month <= 8 ? 1 : 2;
+    if (termIndex === 2 && month === 12 && date.getDate() >= 15) {
+        year += 1;
+        termIndex = 0;
+    }
+    termIndex += 1;
+    if (termIndex === 3) {
+        termIndex = 0;
+        year += 1;
+    }
+    return `${["H", "E", "A"][termIndex]}${String(year % 100).padStart(2, "0")}`;
 };
 
 function normalizeOffer(offer, t) {

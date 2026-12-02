@@ -15,6 +15,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+
 @Component
 @Profile("dev")
 @RequiredArgsConstructor
@@ -29,6 +31,11 @@ public class DevDataInitializer implements CommandLineRunner {
         createDemoAccountIfMissing(Role.ETUDIANT, DevDemoAccounts.secondStudent());
         createDemoAccountIfMissing(Role.ETUDIANT, DevDemoAccounts.thirdStudent());
         createDemoAccountIfMissing(Role.ETUDIANT, DevDemoAccounts.fourthStudent());
+        updateDemoStudentSession(DevDemoAccounts.forRole(Role.ETUDIANT));
+        updateDemoStudentSession(DevDemoAccounts.signedContractStudent());
+        updateDemoStudentSession(DevDemoAccounts.secondStudent());
+        updateDemoStudentSession(DevDemoAccounts.thirdStudent());
+        updateDemoStudentSession(DevDemoAccounts.fourthStudent());
         DevDemoAccounts.hiver2026Students().forEach(account -> createDemoAccountWithSession(Role.ETUDIANT, account, "H26"));
         demoScenarioService.prepareExtraOffersScenario();
     }
@@ -76,6 +83,14 @@ public class DevDataInitializer implements CommandLineRunner {
         };
 
         utilisateurRepository.save(utilisateur);
+    }
+
+    private void updateDemoStudentSession(DevDemoAccounts.Account account) {
+        Utilisateur utilisateur = utilisateurRepository.findByEmail(account.email());
+        if (utilisateur instanceof Etudiant etudiant) {
+            etudiant.setSession(SessionUtil.getNextSession(LocalDate.now()));
+            utilisateurRepository.save(etudiant);
+        }
     }
 
     private void createDemoAccountWithSession(Role role, DevDemoAccounts.Account account, String session) {

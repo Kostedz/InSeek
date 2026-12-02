@@ -9,11 +9,19 @@ const valueOf = (object, ...keys) => keys.map((key) => object?.[key]).find((valu
 const sessionLabel = (session) => valueOf(session, "label", "nom", "name", "libelle") ?? "";
 const sessionId = (session) => valueOf(session, "id", "sessionId", "code") ?? sessionLabel(session);
 const currentSessionId = (date = new Date()) => {
-    const year = date.getFullYear();
+    let year = date.getFullYear();
     const month = date.getMonth() + 1;
-    const term = month <= 4 ? "H" : month <= 8 ? "E" : month === 12 && date.getDate() >= 15 ? "H" : "A";
-    const sessionYear = term === "H" && month === 12 ? year + 1 : year;
-    return `${term}${String(sessionYear % 100).padStart(2, "0")}`;
+    let termIndex = month <= 4 ? 0 : month <= 8 ? 1 : 2;
+    if (termIndex === 2 && month === 12 && date.getDate() >= 15) {
+        year += 1;
+        termIndex = 0;
+    }
+    termIndex += 1;
+    if (termIndex === 3) {
+        termIndex = 0;
+        year += 1;
+    }
+    return `${["H", "E", "A"][termIndex]}${String(year % 100).padStart(2, "0")}`;
 };
 const statusOf = (student) => String(valueOf(student, "statutRecherche", "statutRechercheEtudiant", "researchStatus", "status", "statut") ?? "").toUpperCase();
 const FALLBACK_SESSIONS = (date) => {
@@ -22,6 +30,11 @@ const FALLBACK_SESSIONS = (date) => {
     if (currentTerm === 2 && date.getDate() >= 15 && date.getMonth() === 11) {
         currentYear += 1;
         currentTerm = 0;
+    }
+    currentTerm += 1;
+    if (currentTerm === 3) {
+        currentTerm = 0;
+        currentYear += 1;
     }
     const terms = [
         {code: "H", label: "Hiver"},
